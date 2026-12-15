@@ -122,11 +122,16 @@ const config: ForgeConfig = {
   ],
   hooks: {
     async postPackage(_config, packageResult) {
+      const isDarwin = packageResult.platform === 'darwin';
       for (const outputPath of packageResult.outputPaths) {
         // Write a minimal package.json to install externalized modules.
         // Vite generates CJS code for these modules so they cannot be bundled.
-        // Place node_modules in ouputPath/resources.
-        const appDir = path.join(outputPath, 'resources');
+        // Place node_modules in the app's resources dir (process.resourcesPath):
+        // ouputPath/resources on Windows / Linux, and
+        // ouputPath/<productName>.app/Contents/Resources on macOS.
+        const appDir = isDarwin ?
+          path.join(outputPath, `${packageJSON.productName}.app`, 'Contents', 'Resources')
+          : path.join(outputPath, 'resources');
         if (!fs.existsSync(appDir)) {
           fs.mkdirSync(appDir, { recursive: true });
         }
@@ -139,6 +144,14 @@ const config: ForgeConfig = {
         execSync('npm install --omit=dev', { cwd: appDir, stdio: 'inherit' });
         // Rebuild better-sqlite3 to prevent NODE_MODULE_VERSION mismatch
         execSync('npx electron-rebuild', { cwd: appDir, stdio: 'inherit' });
+        if (isDarwin) {
+          // Adding files to the bundle invalidates its signature, and Apple
+          // Silicon refuses to launch apps with invalid signatures. Re-sign ad hoc.
+          execSync(
+            `codesign --force --deep --sign - "${path.join(outputPath, `${packageJSON.productName}.app`)}"`,
+            { stdio: 'inherit' }
+          );
+        }
       }
     },
     async postMake(config, makeResults) {

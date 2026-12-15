@@ -98,5 +98,15 @@
     "patreon",
     "download",
     "downloader"
-  ]
+  ],
+  "allowScripts": {
+    "electron@38.8.6": true,
+    "better-sqlite3@12.4.1": true,
+    "esbuild@0.25.5": true,
+    "puppeteer@24.35.0": true,
+    "fsevents@2.3.3": true,
+    "@bitdisaster/exe-icon-extractor": false,
+    "electron-winstaller": false,
+    "es5-ext": false
+  }
 }

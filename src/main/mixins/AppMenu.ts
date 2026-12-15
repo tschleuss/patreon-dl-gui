@@ -1,4 +1,5 @@
-import { Menu } from "electron";
+import { app, Menu } from "electron";
+import type { MenuItemConstructorOptions } from "electron";
 import type { MainProcessConstructor } from "../MainProcess";
 import RecentDocuments from "../util/RecentDocuments";
 
@@ -46,8 +47,34 @@ export function AppMenuSupportMixin<TBase extends MainProcessConstructor>(
           }
         );
       }
+      // On macOS, Cmd+C / Cmd+V etc. only work when the app menu has an
+      // Edit menu with the standard roles. The first menu is also shown as the
+      // app-name menu, so add a proper one there.
+      const isMac = process.platform === "darwin";
+      const macAppMenu: MenuItemConstructorOptions[] =
+        isMac ?
+          [
+            {
+              label: app.name,
+              submenu: [
+                { role: "hide" },
+                { role: "hideOthers" },
+                { role: "unhide" },
+                { type: "separator" },
+                {
+                  label: `Quit ${app.name}`,
+                  accelerator: "Command+Q",
+                  click: () => this.end()
+                }
+              ]
+            }
+          ]
+        : [];
+      const macEditMenu: MenuItemConstructorOptions[] =
+        isMac ? [{ role: "editMenu" }] : [];
       Menu.setApplicationMenu(
         Menu.buildFromTemplate([
+          ...macAppMenu,
           {
             label: "&File",
             submenu: [
@@ -111,6 +138,7 @@ export function AppMenuSupportMixin<TBase extends MainProcessConstructor>(
               }
             ]
           },
+          ...macEditMenu,
           {
             label: "&Run",
             submenu: [

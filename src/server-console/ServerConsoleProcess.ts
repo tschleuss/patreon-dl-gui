@@ -6,7 +6,7 @@ import type { Server, ServerList, ServerListEntry } from "./types/Server";
 import ServerConsoleWindow from "./ServerConsoleWindow";
 import { getServers, saveServers } from "./config/Servers";
 import { WebServer } from "patreon-dl";
-import { dialog, Menu, shell } from "electron";
+import { app, dialog, Menu, shell } from "electron";
 import type { SaveServerFormResult } from "./types/ServerConsoleInvocableMethods";
 import path from "path";
 import {
@@ -58,7 +58,30 @@ export default class ServerConsoleProcess extends ProcessBase<"serverConsole"> {
   }
 
   protected setAppMenu() {
-    Menu.setApplicationMenu(null);
+    if (process.platform !== "darwin") {
+      Menu.setApplicationMenu(null);
+      return;
+    }
+    // On macOS, Cmd+C / Cmd+V etc. only work through an Edit menu.
+    Menu.setApplicationMenu(
+      Menu.buildFromTemplate([
+        {
+          label: app.name,
+          submenu: [
+            { role: "hide" },
+            { role: "hideOthers" },
+            { role: "unhide" },
+            { type: "separator" },
+            {
+              label: `Quit ${app.name}`,
+              accelerator: "Command+Q",
+              click: () => this.end()
+            }
+          ]
+        },
+        { role: "editMenu" }
+      ])
+    );
   }
 
   protected registerEventListeners() {
